@@ -1,4 +1,4 @@
-// ATEM Audio Router - Web Matrix UI
+import { createRoutingView } from './routing/views.js'
 
 const socket = io()
 
@@ -17,6 +17,12 @@ const presetNameInput = document.getElementById('preset-name')
 const savePresetBtn = document.getElementById('save-preset-btn')
 const presetList = document.getElementById('preset-list')
 const toastEl = document.getElementById('toast')
+
+function setRoute(outputId, sourceId) {
+	socket.emit('setRoute', { outputId, sourceId })
+}
+
+const updateRouting = createRoutingView(setRoute, buildMatrix, updateMatrixActiveStates)
 
 // Internal port type labels
 const INTERNAL_PORT_LABELS = {
@@ -114,11 +120,6 @@ function updateStatus() {
 
 // Build the crosspoint matrix
 function buildMatrix() {
-	if (sources.length === 0 || outputs.length === 0) {
-		matrixContainer.innerHTML = '<div id="matrix-placeholder"><p>No audio routing data. Is the ATEM connected?</p></div>'
-		return
-	}
-
 	const sourceGroups = groupItems(sources)
 	const outputGroups = groupItems(outputs)
 
@@ -178,10 +179,7 @@ function buildMatrix() {
 			}
 
 			cell.addEventListener('click', () => {
-				socket.emit('setRoute', {
-					outputId: output.id,
-					sourceId: source.id,
-				})
+				setRoute(output.id, source.id)
 			})
 
 			// Hover highlighting
@@ -274,14 +272,7 @@ socket.on('fullState', (state) => {
 
 	updateStatus()
 
-	// Only rebuild matrix if source/output count changed, otherwise just update active states
-	const existingCells = document.querySelectorAll('.matrix-cell')
-	const expectedCells = sources.length * outputs.length
-	if (existingCells.length !== expectedCells) {
-		buildMatrix()
-	} else {
-		updateMatrixActiveStates()
-	}
+	updateRouting(atemConnected, sources, outputs)
 
 	buildPresetList()
 })
@@ -292,9 +283,16 @@ socket.on('atemConnected', () => {
 	showToast('Connected to ATEM')
 })
 
+socket.on('disconnect', () => {
+	atemConnected = false
+	updateStatus()
+	updateRouting(false, [], [])
+})
+
 socket.on('atemDisconnected', () => {
 	atemConnected = false
 	updateStatus()
+	updateRouting(false, [], [])
 	showToast('Disconnected from ATEM', 'error')
 })
 

@@ -62,6 +62,7 @@ export default {
 		copy: {
 			"src/mainview/index.html": "views/mainview/index.html",
 			"src/mainview/style.css": "views/mainview/style.css",
+			"src/mainview/routing/views.css": "views/mainview/routing/views.css",
 		},
 		mac: {
 			bundleCEF: false,

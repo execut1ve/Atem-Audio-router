@@ -26,6 +26,7 @@ const io = new Server(server, {
 
 // Serve static web UI
 app.use(express.static(path.join(__dirname, '..', 'public')))
+app.use('/routing', express.static(path.join(__dirname, '../../electrobun-app/src/mainview/routing')))
 
 // Socket.IO connection handling
 io.on('connection', (socket) => {

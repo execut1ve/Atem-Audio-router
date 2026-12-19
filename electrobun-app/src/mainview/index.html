@@ -8,6 +8,7 @@
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 	<link rel="stylesheet" href="style.css">
+	<link rel="stylesheet" href="routing/views.css">
 </head>
 <body>
 	<header>
@@ -26,11 +27,16 @@
 	</header>
 
 	<main>
-		<div id="matrix-container">
-			<div id="matrix-placeholder">
-				<p>Enter an ATEM IP address and click Connect to begin.</p>
+		<section class="routing" aria-label="Audio routing">
+			<div class="routing-tabs" role="tablist" aria-label="Routing view">
+				<button id="aux-tab" role="tab" aria-controls="aux-container" aria-selected="true">AUX</button>
+				<button id="matrix-tab" role="tab" aria-controls="matrix-container" aria-selected="false" tabindex="-1">Matrix</button>
 			</div>
-		</div>
+			<div id="aux-container" role="tabpanel" aria-labelledby="aux-tab">
+				<p class="routing-empty">Enter an ATEM IP address and click Connect to begin.</p>
+			</div>
+			<div id="matrix-container" role="tabpanel" aria-labelledby="matrix-tab" hidden></div>
+		</section>
 
 		<aside id="preset-panel">
 			<h2>Presets</h2>

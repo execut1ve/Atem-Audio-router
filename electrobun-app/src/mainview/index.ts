@@ -1,4 +1,5 @@
 import Electrobun, { Electroview } from "electrobun/view";
+import { createRoutingView } from "./routing/views.js";
 
 // ── Types (mirrored from bun side) ─────────────
 
@@ -86,6 +87,7 @@ const rpc = Electroview.defineRPC<AtemRPC>({
 			atemDisconnected: () => {
 				atemConnected = false;
 				updateStatus();
+				updateRouting(false, [], []);
 				showToast("Disconnected from ATEM", "error");
 			},
 			presetsChanged: (data: { presets: PresetInfo[] }) => {
@@ -122,16 +124,6 @@ let sources: Source[] = [];
 let outputs: Output[] = [];
 let presets: PresetInfo[] = [];
 let atemConnected = false;
-
-/** When split stereo or routing updates, row/col counts or labels can change without the cell count matching the previous “expected” size in edge cases — track structure explicitly. */
-let lastMatrixStructureKey = "";
-
-function matrixStructureKey(sources: Source[], outputs: Output[]): string {
-	return JSON.stringify({
-		s: sources.map((x) => [x.id, x.name]),
-		o: outputs.map((x) => [x.id, x.name]),
-	});
-}
 
 // ── DOM Refs ───────────────────────────────────
 
@@ -174,15 +166,19 @@ function updateStatus() {
 	}
 }
 
+async function setRoute(outputId: number, sourceId: number) {
+	try {
+		await electrobun.rpc!.request.setRoute({ outputId, sourceId });
+	} catch (err) {
+		showToast(`RPC error: ${err}`, "error");
+	}
+}
+
+const updateRouting = createRoutingView(setRoute, buildMatrix, updateMatrixActiveStates);
+
 // ── Matrix ─────────────────────────────────────
 
 function buildMatrix() {
-	if (sources.length === 0 || outputs.length === 0) {
-		matrixContainer.innerHTML =
-			'<div id="matrix-placeholder"><p>No audio routing data. Is the ATEM connected?</p></div>';
-		return;
-	}
-
 	const grid = document.createElement("div");
 	grid.id = "matrix";
 	grid.style.gridTemplateColumns = `auto repeat(${outputs.length}, 28px)`;
@@ -224,10 +220,7 @@ function buildMatrix() {
 			}
 
 			cell.addEventListener("click", () => {
-				electrobun.rpc!.request.setRoute({
-					outputId: output.id,
-					sourceId: source.id,
-				});
+				setRoute(output.id, source.id);
 			});
 
 			cell.addEventListener("mouseenter", () => {
@@ -316,13 +309,7 @@ function handleFullState(state: FullState) {
 
 	updateStatus();
 
-	const key = matrixStructureKey(sources, outputs);
-	if (key !== lastMatrixStructureKey) {
-		lastMatrixStructureKey = key;
-		buildMatrix();
-	} else {
-		updateMatrixActiveStates();
-	}
+	updateRouting(atemConnected, sources, outputs);
 
 	buildPresetList();
 }
